@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Farm1 | Map</title>
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css"/>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Inter, sans-serif;
+      background: #f4f6f8;
+    }
+
+    /* Layout */
+    .app {
+      display: grid;
+      grid-template-columns: 240px 1fr 380px;
+      height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+  width: 240px;
+  background: #0f172a;
+  color: white;
+  padding: 20px;
+}
+
+.logo {
+  margin-bottom: 30px;
+}
+
+.sidebar nav a {
+  display: block;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #cbd5e1;
+}
+
+.sidebar nav a:hover,
+.sidebar nav .active {
+  background: #1e293b;
+  color: #fff;
+}
+    /* Map */
+    #map {
+      height: 100%;
+      width: 100%;
+    }
+
+    /* Info Panel */
+    .info {
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .card {
+      background: white;
+      padding: 16px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      margin: 6px 0 12px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      background: #16a34a;
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #15803d;
+    }
+
+    .ai-box {
+      background: #ecfdf5;
+      border-left: 5px solid #22c55e;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .images img {
+      width: 100%;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <h2 class="logo">Farm1</h2>
+
+    <nav>
+      <a class="active">🏠 Home</a>
+      <a>🔔 Notifications</a>
+      <a>🗺 Map</a>
+      <a>📊 Analyze Farm</a>
+      <a>🌾 Crop Planner</a>
+      <a>🤖 AI Chatbot</a>
+      <a>👤 Profile</a>
+      <a>⚙ Settings</a>
+    </nav>
+  </aside>
+
+  <!-- MAP -->
+  <div id="map"></div>
+
+  <!-- INFO PANEL -->
+  <div class="info">
+
+    <div class="card">
+      <h3>🌾 Farm Information</h3>
+
+      <label>Farm Name</label>
+      <input id="farmName">
+
+      <label>Land Type</label>
+      <select id="landType">
+        <option>Dry Land</option>
+        <option>Irrigated Land</option>
+        <option>Wet Land</option>
+      </select>
+
+      <label>Soil Type</label>
+      <select id="soilType">
+        <option>Black Soil</option>
+        <option>Red Soil</option>
+        <option>Alluvial Soil</option>
+        <option>Loamy Soil</option>
+      </select>
+
+      <label>Crop Grown</label>
+      <input id="cropType">
+
+      <label>Farm Area (Acres)</label>
+      <input id="farmArea" readonly>
+
+      <label>Upload Farm Images</label>
+      <input type="file" id="farmImages" multiple accept="image/*">
+
+      <div class="images" id="imagePreview"></div>
+
+      <button onclick="saveFarm()">💾 Save Farm</button>
+    </div>
+
+    <div class="card">
+      <h3>🤖 AI Suggestions</h3>
+      <div class="ai-box" id="aiSuggestion">
+        Draw your land on the map to get AI suggestions.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+
+<script>
+  const map = L.map('map').setView([18.5204, 73.8567], 16);
+
+  L.tileLayer(
+    'https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+    { maxZoom: 20, subdomains: ['mt0','mt1','mt2','mt3'] }
+  ).addTo(map);
+
+  const drawnItems = new L.FeatureGroup().addTo(map);
+
+  map.addControl(new L.Control.Draw({
+    edit: { featureGroup: drawnItems },
+    draw: { polygon: true, rectangle: true, circle: false, marker: false, polyline: false }
+  }));
+
+  function calculateAcres(layer) {
+    const latlngs = layer.getLatLngs()[0];
+    return (L.GeometryUtil.geodesicArea(latlngs) * 0.000247105).toFixed(2);
+  }
+
+  map.on(L.Draw.Event.CREATED, e => {
+    drawnItems.clearLayers();
+    const layer = e.layer;
+    drawnItems.addLayer(layer);
+
+    const acres = calculateAcres(layer);
+    document.getElementById("farmArea").value = acres;
+
+    document.getElementById("aiSuggestion").innerHTML = `
+      ✔ Area: <b>${acres} acres</b><br>
+      ✔ Soil-based crop suggestion enabled<br>
+      ✔ Drip irrigation recommended
+    `;
+  });
+
+  // Image Preview
+  document.getElementById("farmImages").addEventListener("change", e => {
+    const preview = document.getElementById("imagePreview");
+    preview.innerHTML = "";
+    [...e.target.files].forEach(file => {
+      const img = document.createElement("img");
+      img.src = URL.createObjectURL(file);
+      preview.appendChild(img);
+    });
+  });
+
+  // Save Farm (LocalStorage)
+  function saveFarm() {
+    const farmData = {
+      name: farmName.value,
+      landType: landType.value,
+      soilType: soilType.value,
+      crop: cropType.value,
+      area: farmArea.value
+    };
+
+    localStorage.setItem("farmData", JSON.stringify(farmData));
+    alert("Farm saved successfully ✅");
+  }
+</script>
+
+</body>
+</html>

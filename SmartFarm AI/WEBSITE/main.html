@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Agri Dashboard</title>
+  <link rel="stylesheet" href="main.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Leaflet Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 2fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+    }
+
+    #map {
+      height: 300px;
+      border-radius: 10px;
+    }
+
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <h2 class="logo">Farm1</h2>
+
+    <nav>
+      <a class="active">🏠 Home</a>
+      <a>🔔 Notifications</a>
+      <a>🗺 Map</a>
+      <a>📊 Analyze Farm</a>
+      <a>🌾 Crop Planner</a>
+      <a>🤖 AI Chatbot</a>
+      <a>👤 Profile</a>
+      <a>⚙ Settings</a>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <h1>Welcome, <span>Aniket</span> 👋</h1>
+    </header>
+
+    <!-- DASHBOARD GRID -->
+    <section class="grid">
+
+      <div class="box map">
+        <div class="card">
+        <h3>Farm Location</h3>
+        <div id="map"></div>
+      </div>
+
+      <div class="card">
+        <h3>Yield Analysis</h3>
+        <canvas id="yieldChart"></canvas>
+      </div>
+
+    </section>
+
+  </main>
+</div>
+
+  <script>
+    // Chart
+    new Chart(document.getElementById('yieldChart'), {
+      type: 'line',
+      data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May'],
+        datasets: [{
+          label: 'Yield (tons)',
+          data: [20, 25, 30, 28, 35],
+          borderWidth: 2
+        }]
+      }
+    });
+
+    // Map
+    const map = L.map('map').setView([18.5204, 73.8567], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    L.marker([18.5204, 73.8567]).addTo(map).bindPopup('Your Farm Location');
+  </script>
+</body>
+</html>
